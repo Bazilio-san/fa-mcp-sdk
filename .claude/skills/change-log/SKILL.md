@@ -1,6 +1,6 @@
 ---
 name: change-log
-description: "Generate a CHANGELOG.md entry for fa-mcp-sdk covering the range from the last version listed in CHANGELOG.md up to the current package.json version, or up to an explicitly-specified TO version. Includes only substantial changes (features, API, config, fixes, breaking changes) — cosmetic/style commits are filtered out. Use when the user asks to update CHANGELOG.md, generate a changelog, 'обновить changelog', 'сгенерировать changelog', or '/change-log'."
+description: "Generate a Keep a Changelog entry for fa-mcp-sdk between the last version in CHANGELOG.md and the current package.json version (or an explicit TO version), keeping only substantial changes."
 disable-model-invocation: true
 argument-hint: "[to-version]"
 allowed-tools: Bash(git *) Bash(node *) Bash(cat *) Bash(ls *) Read Write Edit Grep Glob
