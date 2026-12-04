@@ -3,10 +3,13 @@
 See [SKILL.md](SKILL.md) for target selection, settings and commands. Run commands from the project root with an
 explicit `--server <alias>`. Real settings live in `configs/<alias>/`; the template lives in `configs/_example/`.
 
+Both deployment modes use `scripts/runtime/run-progress.js` when the project provides it. Other projects run the
+same npm install and build commands directly.
+
 ## Runtime and data
 
 `deployment.mode` selects `systemd` or `docker`; `systemd` is the default. Systemd mode clones the repository into
-the host's `project.projectPath`, installs the unit through `deploy/srv.cjs` and runs updates from host cron. Docker
+the host's `project.projectPath`, installs the unit through `deploy/srv.js` and runs updates from host cron. Docker
 mode builds the Ubuntu image and runs systemd inside a privileged container with host networking.
 
 In systemd mode, `project.cacheDir` is a real directory inside the checkout, never a symbolic link. Its state is
@@ -27,10 +30,10 @@ formed from the initials of the service-name words; collisions extend the final 
 ## Status checks
 
 ```bash
-node .agents/skills/deploy/scripts/remote.cjs --server dev-1 status
-node .agents/skills/deploy/scripts/remote.cjs --server dev-1 bootlog 200
-node .agents/skills/deploy/scripts/remote.cjs --server dev-1 logs 200
-node .agents/skills/deploy/scripts/remote.cjs --server dev-1 updatelog 80
+node .agents/skills/deploy/scripts/remote.js --server dev-1 status
+node .agents/skills/deploy/scripts/remote.js --server dev-1 bootlog 200
+node .agents/skills/deploy/scripts/remote.js --server dev-1 logs 200
+node .agents/skills/deploy/scripts/remote.js --server dev-1 updatelog 80
 ```
 
 Wait for the initial build to complete. If local `/health` works but public access fails, check the domain,
@@ -61,7 +64,7 @@ Manual updates in systemd mode load NVM when installed and use the Node.js versi
 The updater uses `npm ci` and `npm run cb` when the updated checkout contains `package-lock.json`. Projects without
 that file use Yarn for dependency installation and the TypeScript build.
 
-When upgrading an existing installation, use the updated `remote.cjs --server <alias> update` command: it accepts
+When upgrading an existing installation, use the updated `remote.js --server <alias> update` command: it accepts
 the old entry-point filename and migrates the selected cron entry once `update.js` exists, even if its build fails.
 The update command preserves the failure exit code so the pending update can be retried by cron. `deploy`
 also recreates the cron entry. Renaming the repository file alone does not change an existing system cron file.

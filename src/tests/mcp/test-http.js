@@ -63,6 +63,9 @@ async function main() {
     const total = TEMPLATE_TESTS.prompts.length + TEMPLATE_TESTS.resources.length + TEMPLATE_TESTS.tools.length;
     const sum = p1 + p2 + p3;
     console.log(`\nSummary: ${sum}/${total} tests passed`);
+    if (sum !== total) {
+      throw new Error(`${total - sum} HTTP contract test(s) failed`);
+    }
   } finally {
     await client.close().catch(() => undefined);
   }

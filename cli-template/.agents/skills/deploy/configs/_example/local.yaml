@@ -11,5 +11,4 @@
 # Do NOT set webServer.publicBaseUrl — the skill injects it as https://<mcp.dns>.
 
 webServer:
-  port: 9049
-
+  port: <port>

@@ -179,6 +179,18 @@ test('update migrates old projects, preserves pins, custom skills and settings, 
     assert.equal(read('.agents/skills/deploy/SKILL.md'), 'new deployment');
     assert.match(read('.gitignore'), /\/\.claude\/skills/);
     assert.doesNotMatch(read('.gitignore'), /^\.agents\/$/m);
+    // The secrets packer is shipped to every project; the project-owned list is only created, never replaced.
+    const shipped = (file) => fs.readFileSync(path.join(sdk, 'scripts', file), 'utf8');
+    assert.equal(read('scripts/zip-secrets.js'), shipped('zip-secrets.js'));
+    assert.equal(read('scripts/developer-secrets.example.yaml'), shipped('developer-secrets.example.yaml'));
+    assert.equal(read('scripts/cc-hook-oxlint-oxfmt-fix.js'), shipped('cc-hook-oxlint-oxfmt-fix.js'));
+    assert.equal(fs.existsSync(path.join(root, 'scripts/cc-hook-oxlint-oxfmt-fix.cjs')), false);
+    if (i === 0) {
+      assert.equal(read('scripts/zip-secrets.txt'), shipped('zip-secrets.txt'));
+      write(root, 'scripts/zip-secrets.txt', '# project-owned list');
+    } else {
+      assert.equal(read('scripts/zip-secrets.txt'), '# project-owned list');
+    }
   }
 });
 
@@ -201,10 +213,51 @@ test('CLI generates canonical skills and project-local links, with a usable prep
   assert.ok(fs.existsSync(path.join(target, '.agents/skills/upgrade-sdk/SKILL.md')));
   const pkg = JSON.parse(fs.readFileSync(path.join(target, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts.prepare, 'node ./scripts/claude-2-agents-symlink.js setup');
+  assert.equal(pkg.scripts['secrets:zip'], 'node scripts/zip-secrets.js pack');
+  assert.equal(pkg.scripts['secrets:unzip'], 'node scripts/zip-secrets.js unpack');
+  assert.equal(pkg.optionalDependencies.fflate, '^0.8.3');
+  for (const file of [
+    'scripts/zip-secrets.js',
+    'scripts/zip-secrets.txt',
+    'scripts/developer-secrets.example.yaml',
+    'config/CONFIG-RULE.md',
+    'deploy/srv.js',
+    'deploy/update-state.js',
+    '.agents/skills/deploy/scripts/remote.js',
+    'tests/deploy/update.test.js',
+  ]) {
+    assert.ok(fs.existsSync(path.join(target, file)), `generated project lacks ${file}`);
+  }
+  for (const file of ['deploy/srv.cjs', 'scripts/cc-hook-oxlint-oxfmt-fix.cjs', 'tests/deploy/update.test.mjs']) {
+    assert.equal(fs.existsSync(path.join(target, file)), false, `generated project still has ${file}`);
+  }
   succeeds(
     spawnSync(process.execPath, [path.join(target, 'scripts/claude-2-agents-symlink.js')], {
       cwd: os.tmpdir(),
       encoding: 'utf8',
     }),
   );
+});
+
+// `npm run update-sdk-docs` copies these files verbatim into existing projects: raw generator placeholders or
+// retired file names there would make the project documentation disagree with the project itself.
+test('shipped documentation and skills carry no generator placeholders and name only existing entry points', () => {
+  const template = path.join(sdk, 'cli-template');
+  const docs = path.join(template, 'FA-MCP-SDK-DOC');
+  const docFiles = fs.readdirSync(docs).map((file) => path.join(docs, file));
+  for (const file of docFiles) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /\{\{[a-zA-Z.]+\}\}/, file);
+  }
+  const renamed = /remote\.cjs|srv\.cjs|update-state\.cjs|install-target-sdk\.mjs/;
+  const guides = [
+    ...docFiles,
+    path.join(template, '.agents/skills/deploy/README.md'),
+    path.join(template, '.agents/skills/deploy/SKILL.md'),
+    path.join(template, '.agents/skills/deploy/configs/_example/config.yaml'),
+    path.join(template, '.agents/skills/deploy/docker/Dockerfile'),
+    path.join(template, 'deploy/srv.sh.readme.md'),
+  ];
+  for (const file of guides) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), renamed, file);
+  }
 });

@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { fetchWithRetry, writeCheckStatus } from '../../deploy/update-state.cjs';
+import { fetchWithRetry, writeCheckStatus } from '../../deploy/update-state.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const connectionError = () =>
@@ -110,7 +110,7 @@ function runFixture(scenario) {
     fs.writeFileSync(path.join(project, 'package-lock.json'), '{}');
   }
   fs.copyFileSync(path.join(root, 'update.js'), path.join(project, 'update.js'));
-  fs.copyFileSync(path.join(root, 'deploy/update-state.cjs'), path.join(project, 'deploy/update-state.cjs'));
+  fs.copyFileSync(path.join(root, 'deploy/update-state.js'), path.join(project, 'deploy/update-state.js'));
   fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: 'app', type: 'module' }));
   fs.writeFileSync(path.join(project, 'node_modules/yaml/package.json'), '{"main":"index.cjs"}');
   fs.writeFileSync(path.join(project, 'node_modules/yaml/index.cjs'), 'module.exports = { parse: JSON.parse };');
@@ -224,7 +224,10 @@ for (const scenario of [
       const install = result.commands.indexOf('npm ci --no-audit --no-fund');
       assert.ok(clean >= 0 && install > clean);
       assert.ok(result.commands.indexOf('npm run cb') > install);
-      assert.equal(result.commands.some((command) => command.startsWith('yarn ')), false);
+      assert.equal(
+        result.commands.some((command) => command.startsWith('yarn ')),
+        false,
+      );
     } else if (scenario === 'updated') {
       assert.ok(result.commands.includes('yarn cb'));
     }
@@ -238,7 +241,7 @@ const bash =
   process.platform === 'win32'
     ? path.join(process.env.ProgramFiles || 'C:/Program Files', 'Git/bin/bash.exe')
     : '/bin/bash';
-const remoteSource = fs.readFileSync(path.join(root, '.agents/skills/deploy/scripts/remote.cjs'), 'utf8');
+const remoteSource = fs.readFileSync(path.join(root, '.agents/skills/deploy/scripts/remote.js'), 'utf8');
 const commandSource = remoteSource.slice(
   remoteSource.indexOf('function cmdUpdate(cfg) {'),
   remoteSource.indexOf('// Push selected installation files'),

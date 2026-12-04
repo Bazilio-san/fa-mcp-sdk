@@ -5,6 +5,34 @@ All notable changes to `fa-mcp-sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.152] - 2026-12-04
+
+### Added
+
+- Add `secrets:zip` and `secrets:unzip` scripts that move ignored local settings between workstations.
+- Add ordered SSH routes (`server.connections`), `server.hostKeyAlias` and `git.useRemoteDeployKey` to deployments.
+- Add `--refresh` to `deploy/srv.js install` to point an installed systemd unit at the current Node.js binary.
+- Ship `config/CONFIG-RULE.md` with generated projects; their `AGENTS.md` already refers to it.
+
+### Changed
+
+- Provide deployment entry points as ES modules: `remote.js`, `srv.js`, `update-state.js`, `install-target-sdk.js`.
+- Call `scripts/runtime/run-progress.js` during deployment only when the project provides it.
+- Install an SDK upgrade with npm when the project has `package-lock.json`, and with Yarn otherwise.
+- Select `npm ci` and `npm run cb` in `update.js` when the updated checkout contains `package-lock.json`.
+- Pin Node.js 24.20.0 in the generated `.envrc`; `deploy` and `update.js` take the server's Node.js from it.
+- Translate generated-project agent guidance and deployment messages into English.
+- Update `af-db-ts` to 3.0.35.
+
+### Fixed
+
+- Stop requiring the missing `scripts/runtime/run-progress.cjs` during Docker and systemd deployments.
+- Keep `FA-MCP-SDK-DOC/03-configuration.md` free of generator placeholders after `npm run update-sdk-docs`.
+- Fail transport tests (`test:mcp`, `test:mcp-http`, `test:mcp-sse`) when a case fails or STDIO never initializes.
+- Accept titles longer than 58 characters in the auto-update log.
+- Retry temporary Git connection failures in `update.js` and report repository checks apart from deployments.
+- Migrate an existing cron entry from `update.cjs` to `update.js` on the next update.
+
 ## [0.12.139] - 2026-11-07
 
 ### Changed

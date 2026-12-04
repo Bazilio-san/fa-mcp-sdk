@@ -16,7 +16,7 @@ const files = [
   'fcp.js',
   'claude-2-agents-symlink.js',
   '../deploy/pm2reg.sh',
-  '../deploy/srv.cjs',
+  '../deploy/srv.js',
 ];
 
 function runGit(args) {

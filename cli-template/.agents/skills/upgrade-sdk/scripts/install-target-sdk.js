@@ -5,7 +5,7 @@ import { spawnSync } from 'child_process';
 
 const target = process.argv[2];
 if (!target) {
-  console.error('Usage: node install-target-sdk.mjs <version|git-url>');
+  console.error('Usage: node install-target-sdk.js <version|git-url>');
   console.error('  e.g. 0.4.108');
   console.error('  e.g. https://github.com/Bazilio-san/fa-mcp-sdk#<commit-hash>');
   process.exit(1);
@@ -27,8 +27,13 @@ function run(cmd, args) {
   }
 }
 
-run('yarn', ['add', `fa-mcp-sdk@${target}`]);
+if (existsSync(join(cwd, 'package-lock.json'))) {
+  run('npm', ['install', '--save-exact', `fa-mcp-sdk@${target}`]);
+} else {
+  run('yarn', ['add', `fa-mcp-sdk@${target}`]);
+}
 
+// Always run the updater shipped with the target SDK version, not a possibly outdated project copy.
 const sdkUpdaterSrc = join(cwd, 'node_modules', 'fa-mcp-sdk', 'scripts', 'update-sdk.js');
 const sdkUpdaterDest = join(cwd, 'scripts', 'update-sdk.js');
 

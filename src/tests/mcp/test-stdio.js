@@ -56,14 +56,22 @@ async function main() {
   const client = new McpStdioClient(proc);
 
   try {
-    // Initialize handshake (optional for stdio server; safe to send)
-    await client
-      .send('initialize', {
-        protocolVersion: '2024-11-05',
-        capabilities: { tools: {} },
-        clientInfo: { name: 'stdio-test', version: '1.0.0' },
-      })
-      .catch(() => undefined);
+    // The server may still be starting: retry the handshake briefly and fail when it never completes.
+    const initializeParams = {
+      protocolVersion: '2024-11-05',
+      capabilities: { tools: {} },
+      clientInfo: { name: 'stdio-test', version: '1.0.0' },
+    };
+    let initialized = false;
+    for (let attempt = 0; attempt < 8 && !initialized; attempt++) {
+      initialized = await client
+        .send('initialize', initializeParams)
+        .then(() => true)
+        .catch(() => false);
+    }
+    if (!initialized) {
+      throw new Error('STDIO server did not complete initialize');
+    }
 
     const p1 = await runTestGroup('Prompts', TEMPLATE_TESTS.prompts, client);
     const p2 = await runTestGroup('Resources', TEMPLATE_TESTS.resources, client);
@@ -72,6 +80,9 @@ async function main() {
     const total = TEMPLATE_TESTS.prompts.length + TEMPLATE_TESTS.resources.length + TEMPLATE_TESTS.tools.length;
     const sum = p1 + p2 + p3;
     console.log(`\nSummary: ${sum}/${total} tests passed`);
+    if (sum !== total) {
+      throw new Error(`${total - sum} STDIO contract test(s) failed`);
+    }
   } finally {
     try {
       proc.kill();

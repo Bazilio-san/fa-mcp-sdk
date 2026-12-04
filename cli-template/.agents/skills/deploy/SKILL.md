@@ -19,12 +19,12 @@ Pass `--server <alias>` explicitly to every command. The alias identifies a fold
 through the registry. Do not interpret `dev` as the local workstation. `_example` is not a deployment target.
 
 ```bash
-node .agents/skills/deploy/scripts/remote.cjs --server dev-1 show
-node .agents/skills/deploy/scripts/remote.cjs --server dev-1 deploy
+node .agents/skills/deploy/scripts/remote.js --server dev-1 show
+node .agents/skills/deploy/scripts/remote.js --server dev-1 deploy
 ```
 
 Before making changes, run `show`: it prints the selected host, mode, branch, paths, service, port and domain without
-secrets. Compare them with the request and installation rules. Use `remote.cjs` for supported operations.
+secrets. Compare them with the request and installation rules. Use `remote.js` for supported operations.
 
 ## Installation settings
 
@@ -47,6 +47,10 @@ Move `local.yaml` to the named folder, add `rules.md`, and preserve the previous
 By default, runtime and service names include the project name and installation alias. Installations sharing a host
 also need different ports and domains. An explicit `service.name` must be unique. Node.js comes from `.envrc` or
 `container.nodeVersion`.
+
+To try several connection routes in order, replace `server.host` and `server.port` with a `server.connections` list;
+the first reachable route is used and `ssh` prints every route. In systemd mode only, `git.useRemoteDeployKey: true`
+reuses the repository key already stored on the server instead of delivering a local key.
 
 Systemd mode clones the repository into `project.projectPath`, installs a host service and keeps state directly in
 the real `project.cacheDir` directory; it must not create a symbolic link. In this mode, `project.statePath` is

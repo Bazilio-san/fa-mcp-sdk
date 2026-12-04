@@ -29,8 +29,11 @@ lerna-debug.log*
 coverage/
 .nyc_output/
 
-# IDE / editors
-.idea/
+# IDE / editors. The shared run configuration for packing local secrets is tracked deliberately.
+.idea/*
+!.idea/runConfigurations/
+.idea/runConfigurations/*
+!.idea/runConfigurations/secrets_zip.xml
 .vscode/
 *.swp
 *.swo
@@ -93,10 +96,13 @@ glm.sh
 preferred-language.txt
 /mcp-ext-apps/
 # Generated skill links; canonical files live in .agents/skills
-.claude/skills
-.qwen/
+/.claude/skills
+/.qwen/skills
 
 /servers.local.md
 /.agents/skills/deploy/configs/*
 !/.agents/skills/deploy/configs/_example/
 !/.agents/skills/deploy/configs/.gitignore
+
+# Local secrets: the archive matches *.local.*, the folder is kept out of Git explicitly
+/secrets.local/

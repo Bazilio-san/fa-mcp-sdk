@@ -35,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node scripts/cc-hook-oxlint-oxfmt-fix.cjs"
+            "command": "node scripts/cc-hook-oxlint-oxfmt-fix.js"
           }
         ]
       }

@@ -11,10 +11,10 @@ env:
 
 git:
   # Private key the server uses to clone. Best practice is a dedicated read-only
-  # GitHub Deploy Key — create one with:  node scripts/remote.cjs keygen
-  # then add the printed public key to the repo (Settings → Deploy keys, read-only).
-  # You may also point this at an existing key that already has GitHub access.
+  # Create a dedicated key with: node .agents/skills/deploy/scripts/remote.js --server <alias> keygen
+  # Then add the public key to the Git host as a read-only deploy key.
   deployKeyPath: <path to git private key>   # e.g. C:\Users\you\.ssh\<name>-deploy
+  # useRemoteDeployKey: true  # systemd only; use ~/.ssh/<service-name>-deploy on the server
   repoUrl: <git@github.com:org/repo.git>   # SSH URL cloned by the selected runtime
 
 mcp:
@@ -31,6 +31,13 @@ server:
   keyPath: <path to SSH key>   # Local private key for SSH, e.g. C:\Users\you\.ssh\id_rsa
   port: 22                     # SSH port
   user: <username>             # SSH user (usually root)
+  # For ordered fallback, replace host and port with connections:
+  # connections:
+  #   - host: <primary host>
+  #     port: 22
+  #   - host: <fallback host>
+  #     port: <fallback port>
+  # hostKeyAlias: <host key alias shared by both connections>
 
 # OPTIONAL overrides (auto-detected if omitted):
 # service:

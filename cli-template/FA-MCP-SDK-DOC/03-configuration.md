@@ -62,14 +62,14 @@ consul:
     deregistercriticalserviceafter: '3m'
   agent:
     dev:                                # DEV DC credentials
-      dc: '{{consul.agent.dev.dc}}'
-      host: '{{consul.agent.dev.host}}'
+      dc: <dev-dc>
+      host: <consul-host>
       port: 443
       secure: true
       token: '***'
     prd:                                # PROD DC credentials
-      dc: '{{consul.agent.prd.dc}}'
-      host: '{{consul.agent.prd.host}}'
+      dc: <prod-dc>
+      host: <consul-host>
       port: 443
       secure: true
       token: '***'
@@ -79,17 +79,17 @@ consul:
       secure: false
       token: '***'
   service:
-    enable: {{consul.service.enable}}
+    enable: false
     name: <name>                        # from package.json
-    instance: '{{SERVICE_INSTANCE}}'
+    instance: <instance>                # SERVICE_INSTANCE env: 'dev' or 'prod'
     version: <version>                  # from package.json
     description: <description>          # from package.json
     tags: []                            # null/empty = from package.keywords
     meta:
       who: 'http://{address}:{port}/'
   envCode:
-    prod: {{consul.envCode.prod}}
-    dev: {{consul.envCode.dev}}
+    prod: <prod-env-code>
+    dev: <dev-env-code>
 
 db:
   postgres:
@@ -104,8 +104,8 @@ db:
 
 logger:
   level: info
-  useFileLogger: {{logger.useFileLogger}}
-  dir: '{{logger.dir}}'
+  useFileLogger: false
+  dir: ''
   disableMasking: false   # true — disable built-in secret/email/URL masking (maskValuesRegEx = [])
 
 mcp:
@@ -185,7 +185,7 @@ mcp:
 
 swagger:
   servers:
-    - url: https://{{mcp.domain}}
+    - url: https://<mcp.domain>
       description: "PROD server"
 
 homePage:
@@ -204,7 +204,7 @@ webServer:
   # Bind address. Default: '127.0.0.1' — loopback only (safer default, standard §6).
   # Set to '0.0.0.0' explicitly when running inside a container / behind a reverse proxy.
   host: '127.0.0.1'
-  port: {{port}}
+  port: <port>
   # Array of hosts whose `Origin` header bypasses the CORS guard.
   # CORS now actively rejects unlisted origins with HTTP 403 + JSON-RPC error.
   # In production an empty list aborts startup (only while the guard is enabled).

@@ -1,5 +1,5 @@
-const fs = require('node:fs');
-const path = require('node:path');
+import fs from 'node:fs';
+import path from 'node:path';
 
 function classifyChanges(files) {
   const dependencies = files.some(
@@ -76,4 +76,4 @@ async function fetchWithRetry(
   }
 }
 
-module.exports = { classifyChanges, readPending, writePending, waitForHealth, writeCheckStatus, fetchWithRetry };
+export { classifyChanges, readPending, writePending, waitForHealth, writeCheckStatus, fetchWithRetry };
