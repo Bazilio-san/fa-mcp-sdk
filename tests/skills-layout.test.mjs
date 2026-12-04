@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,6 @@ import * as yaml from 'js-yaml';
 
 const sdk = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const linker = path.join(sdk, 'scripts/claude-2-agents-symlink.js');
-const fcp = path.join(sdk, 'scripts/fcp.js');
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fa-skills-'));
@@ -19,7 +18,7 @@ function fixture(t) {
     for (const relative of ['.claude/skills', '.qwen/skills', '.agents/skills']) {
       const target = path.join(root, relative);
       if (fs.lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink()) {
-        execFileSync(process.execPath, [fcp, '--rm', target]);
+        fs.rmSync(target, { recursive: true, force: true });
       }
     }
     fs.rmSync(root, { recursive: true, force: true });
@@ -29,14 +28,14 @@ function fixture(t) {
 
 function write(root, relative, content) {
   const target = path.join(root, relative);
-  const temporary = path.join(root, 'fixture-content.tmp');
-  fs.writeFileSync(temporary, content);
-  execFileSync(process.execPath, [fcp, target, temporary]);
-  fs.rmSync(temporary);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, content);
 }
 
 function link(root, relative, target) {
-  execFileSync(process.execPath, [fcp, '--link', path.join(root, relative), path.join(root, target)]);
+  const linkPath = path.join(root, relative);
+  fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+  fs.symlinkSync(path.join(root, target), linkPath, process.platform === 'win32' ? 'junction' : 'dir');
 }
 
 function setup(root, ...args) {

@@ -398,13 +398,6 @@ there. Edit skills through their canonical paths; keep Claude Code settings and 
 Run `npm run agents:link` after cloning to recreate links or migrate the old layout without overwriting conflicts.
 Commit `.agents/skills/`; the generated links are ignored by Git.
 
-## Editing files in `.claude/` (Skill /edit-claude-files)
-
-Any edit, deletion or new file under `.claude/**` (SKILL.md, scripts, hooks, agents, `settings.json`) must use the
-`/edit-claude-files` skill and its `scripts/fcp.js` temporary-copy protocol. This remains a project requirement even
-when `settings.json` does not deny the direct tool call.
-
-
 ## MCP Apps Reference Clone (`scripts/clone-mcp-ext-apps.js`)
 
 Shared helper used by the `/mcp-app-create` and `/mcp-app-add-to-server` skills. Clones or refreshes

@@ -13,7 +13,6 @@ const files = [
   'update-sdk.js',
   'remove-nul.js',
   'kill-port.js',
-  'fcp.js',
   'claude-2-agents-symlink.js',
   '../deploy/pm2reg.sh',
   '../deploy/srv.js',

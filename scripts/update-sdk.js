@@ -200,7 +200,6 @@ const individualScripts = [
   'cc-hook-oxlint-oxfmt-fix.js',
   'claude-2-agents-symlink.js',
   'clone-mcp-ext-apps.js',
-  'fcp.js',
   'generate-jwt.js',
   'kill-port.js',
   'pre-commit',

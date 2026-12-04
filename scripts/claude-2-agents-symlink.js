@@ -25,24 +25,40 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
 
 const DEFAULT_REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FCP = path.join(DEFAULT_REPO_ROOT, 'scripts/fcp.js');
 
-function mutate(args, dryRun) {
+// Applies one planned change: ['remove', path], ['move', destination, source] or ['link', link, directory].
+function apply([action, first, second], dryRun) {
   if (dryRun) {
-    log(`[dry run] fcp ${args.join(' ')}`);
-  } else {
-    execFileSync(process.execPath, [FCP, ...args], { stdio: 'pipe' });
+    log(`[dry run] ${action} ${first}${second ? ` (${second})` : ''}`);
+    return;
   }
+  if (action === 'remove') {
+    // A missing path is fine; a link is unlinked and never followed.
+    fs.rmSync(first, { recursive: true, force: true });
+    return;
+  }
+  // lstat also detects dangling links, which must never be overwritten implicitly.
+  if (fs.lstatSync(first, { throwIfNoEntry: false })) {
+    throw new Error(`Destination already exists: ${first}`);
+  }
+  fs.mkdirSync(path.dirname(first), { recursive: true });
+  if (action === 'move') {
+    fs.renameSync(second, first);
+    return;
+  }
+  // On Windows, a directory junction is created; administrator privileges are not required.
+  const target =
+    process.platform === 'win32' ? path.resolve(second) : path.relative(path.dirname(first), second) || '.';
+  fs.symlinkSync(target, first, process.platform === 'win32' ? 'junction' : 'dir');
 }
 
 // Check the entire tree before migration: differing files require a manual merge.
 function planMerge(source, destination, operations) {
   const target = fs.lstatSync(destination, { throwIfNoEntry: false });
   if (!target) {
-    operations.push(['--move', destination, source]);
+    operations.push(['move', destination, source]);
     return;
   }
   const original = fs.lstatSync(source);
@@ -53,7 +69,7 @@ function planMerge(source, destination, operations) {
   } else if (!(original.isFile() && target.isFile() && fs.readFileSync(source).equals(fs.readFileSync(destination)))) {
     throw new Error(`Skill migration conflict: ${source} and ${destination}. Merge them manually.`);
   }
-  operations.push(['--rm', source]);
+  operations.push(['remove', source]);
 }
 
 function migrateSkills(repoRoot, options) {
@@ -66,7 +82,7 @@ function migrateSkills(repoRoot, options) {
     if (!old.exists || old.isSymbolicLink || !sameResolvedPath(canonical, legacy)) {
       throw new Error(`Canonical directory ${canonical} is an unrelated link. Migration stopped.`);
     }
-    operations.push(['--rm', canonical], ['--move', canonical, legacy]);
+    operations.push(['remove', canonical], ['move', canonical, legacy]);
   } else if (old.exists && !old.isSymbolicLink) {
     if (!fs.lstatSync(legacy).isDirectory()) {
       throw new Error(`Expected a skills directory: ${legacy}`);
@@ -74,7 +90,7 @@ function migrateSkills(repoRoot, options) {
     planMerge(legacy, canonical, operations);
   }
   for (const operation of operations) {
-    mutate(operation, options.dryRun);
+    apply(operation, options.dryRun);
   }
   return operations.length > 0;
 }
@@ -228,7 +244,7 @@ function createDirectoryLink(sourcePath, linkPath, dryRun) {
     return;
   }
 
-  mutate(['--link', linkPath, sourcePath], false);
+  apply(['link', linkPath, sourcePath], false);
 }
 
 function setupMapping(repoRoot, mapping, options) {
@@ -248,7 +264,7 @@ function setupMapping(repoRoot, mapping, options) {
   if (link.isSymbolicLink) {
     if (sameResolvedPath(linkPath, sourcePath)) {
       if (normalizeForCompare(readLinkTargetAbsolute(linkPath)) !== normalizeForCompare(sourcePath)) {
-        mutate(['--rm', linkPath], options.dryRun);
+        apply(['remove', linkPath], options.dryRun);
         createDirectoryLink(sourcePath, linkPath, options.dryRun);
       }
       log(`Done: ${mapping.link} already points to ${mapping.source}`);
@@ -264,7 +280,7 @@ function setupMapping(repoRoot, mapping, options) {
     if (options.dryRun) {
       log(`[dry run] remove old link ${linkPath}`);
     } else {
-      mutate(['--rm', linkPath], false);
+      apply(['remove', linkPath], false);
     }
 
     createDirectoryLink(sourcePath, linkPath, options.dryRun);
@@ -305,7 +321,7 @@ function removeMapping(repoRoot, mapping, options) {
     return;
   }
 
-  mutate(['--rm', linkPath], false);
+  apply(['remove', linkPath], false);
   log(`Done: removed link ${mapping.link}`);
 }
 

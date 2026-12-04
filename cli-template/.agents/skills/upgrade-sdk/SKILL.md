@@ -278,10 +278,8 @@ The project has no `r/` directory — it was renamed to `.run/` at generation, a
 #### Editing `.claude/` files outside the auto-refresh
 
 Edit skills through `.agents/skills/`, including custom skills and folders with `pin`. If during Step 8 you need
-to write or merge a file under the project's `.claude/` (for example a hook or settings file), direct
-`Write`/`Edit` is denied by the project's `settings.json`. Use the project's `scripts/fcp.js` workflow described in
-the `edit-claude-files` skill: write the new content to a temp file, then
-`node scripts/fcp.js .claude/<path> <temp-file>` to install it atomically.
+to write or merge a file under the project's `.claude/` (for example a hook or settings file), edit it in place
+with the ordinary editing tools.
 
 For any other changed template file: source path under `node_modules/fa-mcp-sdk/cli-template/...`, destination in the
 project, action = overwrite or merge (depending on local customization).
@@ -458,9 +456,8 @@ walk through Optional items one-by-one (default NO) — apply only those the use
 Be transparent about state — after each item is applied, output a one-line acknowledgment so the user can follow
 along, e.g. `✓ Added webServer.foo to config/default.yaml`.
 
-When touching files under `.claude/` that `update-sdk.js` did not just refresh (e.g. custom hooks), always
-use the project's `scripts/fcp.js` workflow — see Step 5.3 → "Editing `.claude/` files outside the auto-refresh"
-and the project's `edit-claude-files` skill.
+When touching files under `.claude/` that `update-sdk.js` did not just refresh (e.g. custom hooks), edit them in
+place — see Step 5.3 → "Editing `.claude/` files outside the auto-refresh".
 
 Maintain an in-memory execution log so the final report can list exactly what was done and what required input.
 
@@ -626,7 +623,6 @@ Make sure `claudedocs/` exists (`mkdir -p claudedocs`) before writing.
 - Never modify `package.json` other than to ADD new deps; do not change `name`, `version`, `scripts`, `engines`,
   `type`, or any other field.
 - Don't skip verification. If it fails, surface it via the 4-option prompt — don't smuggle failures past the user.
-- All `.claude/` writes go through `scripts/fcp.js` (per the `edit-claude-files` protocol).
 - Write all human-readable text in the detected language (default: English). Keep paths, YAML keys, and shell
   commands in English regardless.
 - Correlate config files: when `default.yaml` changes, always check `_local.yaml` for analogous changes and flag
