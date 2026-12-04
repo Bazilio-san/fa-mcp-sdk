@@ -47,8 +47,7 @@
       "Read(./**/_tmp/**)",
       "Read(./**/*.private.*)",
       "Read(./**/*.local.*)",
-      "Read(./**/*local-*)",
-      "Edit(.claude/**)"
+      "Read(./**/*local-*)"
     ]
   },
   "env": {

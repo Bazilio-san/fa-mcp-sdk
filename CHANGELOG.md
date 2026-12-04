@@ -5,6 +5,16 @@ All notable changes to `fa-mcp-sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.153] - 2026-12-04
+
+### Removed
+
+- `scripts/fcp.js` and the `edit-claude-files` skill; files under `.claude/` are edited with the ordinary tools.
+
+### Changed
+
+- `scripts/claude-2-agents-symlink.js` moves, removes and links skill folders itself instead of calling `fcp.js`.
+
 ## [0.12.152] - 2026-12-04
 
 ### Added

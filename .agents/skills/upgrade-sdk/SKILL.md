@@ -33,7 +33,7 @@ with concrete next-step options (retry, fix, roll back, leave-as-is) — never s
 
 Every Bash command that mutates files must be run with `cwd = <target>` (e.g. `yarn --cwd <target> add ...`,
 `cd <target> && <cmd>`, or `git -C <target> ...`). Every Read/Edit/Write tool call must use the absolute path under
-`<target>/`. Every `.claude/` write in the target uses `<target>/scripts/fcp.js`.
+`<target>/`.
 
 ## Workflow at a glance
 
@@ -294,16 +294,6 @@ The target has no `r/` directory — the CLI renamed `cli-template/r/` to `.run/
   treat as Needs-Input (overwrite / merge / skip).
 - REMOVED → informational only; do not delete the target's file.
 
-#### Rule: `.claude/` files in the target — use the target's fcp.js
-
-`.claude/**` is denied for direct `Write`/`Edit` in the target's `settings.json`. To update any file under
-`<target>/.claude/` use the target's own `<target>/scripts/fcp.js`:
-1. Write the new content to a temp file outside `.claude/` (e.g. `<target>/_tmp-skill.md`).
-2. `node <target>/scripts/fcp.js <target>/.claude/<path> <target>/_tmp-skill.md`.
-3. `rm <target>/_tmp-skill.md`.
-
-(This is the same protocol the target's `edit-claude-files` skill describes — apply it from this skill too.)
-
 For any other changed template file: SDK source path, target destination, action = overwrite or merge depending on
 local customization.
 
@@ -443,8 +433,7 @@ at a time so the user can reason — don't batch). Apply with the answer, then m
 Be transparent — after each item, output a one-line acknowledgment so the user can follow along, e.g.
 `✓ Added webServer.foo to <target>/config/default.yaml`.
 
-**Always use `<target>` paths for writes.** Never edit the SDK repo. When touching files under `<target>/.claude/`,
-use `<target>/scripts/fcp.js` (see Step 5.3 → "Rule: `.claude/` files in the target").
+**Always use `<target>` paths for writes.** Never edit the SDK repo.
 
 Maintain an in-memory execution log so the final report can list exactly what was done and what required input.
 
@@ -598,7 +587,6 @@ Prior SDK pin: `<verbatim package.json value>`
 - Never modify `<target>/package.json` other than to (a) bump the `fa-mcp-sdk` pin in Step 4 and (b) ADD new deps from
   the cli-template diff. Do not change `name`, `version`, `scripts`, `engines`, `type`, etc.
 - Don't skip verification. If it fails, surface it via the 4-option prompt — don't smuggle failures past the user.
-- All `<target>/.claude/` writes go through `<target>/scripts/fcp.js`.
 - Write all human-readable text in the detected language (default: English). Keep paths, YAML keys, and shell
   commands in English regardless.
 - Correlate config files: when `default.yaml` changes, always check `_local.yaml` for analogous changes and flag

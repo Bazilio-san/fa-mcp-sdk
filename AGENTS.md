@@ -129,24 +129,6 @@ there. Edit skills through their canonical paths; keep Claude Code settings and 
 Run `npm run agents:link` after cloning to recreate links or migrate the old layout without overwriting conflicts.
 Commit `.agents/skills/`; the generated links are ignored by Git.
 
-## Editing files in `.claude/` (Skill /edit-claude-files)
-
-**Never touch anything under `.claude/**` directly — and never even attempt it.** This is absolute and covers
-**every kind of change**: creating a new file, editing an existing one, **deleting**, renaming or moving — for
-`SKILL.md`, scripts, hooks, agents, supporting files, `settings.json`, anything in the tree. This repository requires
-all such changes to use the atomic `scripts/fcp.js` channel. The harness also blocks direct shell modification of
-`.claude/` — `rm`, `mv`, `cp`, `>`/`>>` redirection, `sed -i`, and the like. Reading is fine.
-
-Do **not** reach for `Write`/`Edit`/`rm` on a `.claude/` path and fall back to another method. The FIRST action for
-any `.claude/` change is to invoke the `/edit-claude-files` skill and use its `scripts/fcp.js` channel from the
-start — `fcp.js` runs as `node` (allowlisted) and is the ONLY sanctioned way in:
-
-- Create or overwrite: edit a temp file OUTSIDE `.claude/`, then `node scripts/fcp.js <.claude/dest> <temp>`.
-- Delete: `node scripts/fcp.js --rm <.claude/path> [...]` (files or whole directories).
-
-Files OUTSIDE `.claude/` (for example `migrations/`, `scripts/`, `AGENTS.md`) are edited normally.
-
-
 ## MCP Apps Reference Clone (`scripts/clone-mcp-ext-apps.js`)
 
 Shared helper used by every MCP Apps skill (`/update-mcp-apps-spec` here, and `/mcp-app-create` +
