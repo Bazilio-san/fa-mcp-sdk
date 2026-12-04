@@ -16,23 +16,24 @@
 // This orchestrator only: builds the image on the server context-lessly
 // (`docker build -`), runs the container, wires up the reverse proxy, drives lifecycle.
 //
-//   node remote.cjs keygen      # create a read-only GitHub Deploy Key
-//   node remote.cjs deploy      # build image + (re)create container + Caddy
-//   node remote.cjs status      # diagnostics
-//   node remote.cjs stop        # stop the container (auto-update stops with it)
-//   node remote.cjs start       # start the container
-//   node remote.cjs restart     # restart just the app service (fast, no rebuild)
-//   node remote.cjs push-config # generate and deliver application/update settings, then restart
-//   node remote.cjs update      # force update.js --force inside the container
-//   node remote.cjs logs [N]    # last N app-service journal lines (default 200)
-//   node remote.cjs updatelog   # auto-update verdict + error scan + last-run log
-//   node remote.cjs uninstall --yes   # remove container, image, project checkout and reverse proxy
-//   node remote.cjs ssh         # print the raw ssh command
+//   node remote.js keygen      # create a read-only GitHub Deploy Key
+//   node remote.js deploy      # build image + (re)create container + Caddy
+//   node remote.js status      # diagnostics
+//   node remote.js stop        # stop the container (auto-update stops with it)
+//   node remote.js start       # start the container
+//   node remote.js restart     # restart just the app service (fast, no rebuild)
+//   node remote.js push-config # generate and deliver application/update settings, then restart
+//   node remote.js update      # force update.js --force inside the container
+//   node remote.js logs [N]    # last N app-service journal lines (default 200)
+//   node remote.js updatelog   # auto-update verdict + error scan + last-run log
+//   node remote.js uninstall --yes   # remove container, image, project checkout and reverse proxy
+//   node remote.js ssh         # print the raw ssh command
 // ─────────────────────────────────────────────────────────────────────────────
 
-const fs = require('fs');
-const path = require('path');
-const { spawnSync } = require('child_process');
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 // Selected explicitly; never fall back to another installation.
 let CONFIG_DIR, CONFIG_FILE, LOCAL_YAML_FILE;
@@ -52,15 +53,15 @@ function selectServer(args) {
   if (!alias || alias === '_example' || !/^[a-z0-9][a-z0-9_.-]*$/.test(alias)) {
     fail('Specify --server <alias>: an existing folder in configs/. No default server is selected.');
   }
-  CONFIG_DIR = path.join(__dirname, '..', 'configs', alias);
+  CONFIG_DIR = path.join(import.meta.dirname, '..', 'configs', alias);
   CONFIG_FILE = path.join(CONFIG_DIR, 'config.yaml');
   LOCAL_YAML_FILE = path.join(CONFIG_DIR, 'local.yaml');
   if (!fs.existsSync(path.join(CONFIG_DIR, 'rules.md'))) fail(`Missing installation rules: configs/${alias}/rules.md`);
   return { alias, rest };
 }
-const DOCKERFILE = path.join(__dirname, '..', 'docker', 'Dockerfile');
-// Host project root: .agents/skills/<skill>/scripts/remote.cjs -> up four levels.
-const PROJECT_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+const DOCKERFILE = path.join(import.meta.dirname, '..', 'docker', 'Dockerfile');
+// Host project root: .agents/skills/<skill>/scripts/remote.js -> up four levels.
+const PROJECT_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..');
 
 // Stable node path baked into the image (a symlink to the nvm-installed node), so
 // nothing here depends on a specific node version directory.
@@ -69,22 +70,32 @@ const NODE_BIN = '/usr/local/bin/node';
 // Derived names — set once in main() from the resolved config (see resolveNames()).
 let CONTAINER, IMAGE, SERVICE, UPSTREAM, NODE_VERSION;
 
-// ── Minimal nested-YAML reader (maps + scalars, 2-space indent, no arrays) ────
+// ── Minimal nested-YAML reader (maps, scalars, and block lists of maps) ──────
 function parseYaml(text) {
   const root = {};
   const stack = [{ indent: -1, obj: root }];
-  for (const rawLine of text.split('\n')) {
-    const line = rawLine.replace(/\t/g, '  ').replace(/(^|\s)#.*$/, '$1');
-    if (!line.trim()) continue;
-    const indent = line.length - line.trimStart().length;
-    const m = line.trim().match(/^([^:]+):\s*(.*)$/);
+  const entries = text.split('\n')
+    .map((line) => line.replace(/\t/g, '  ').replace(/(^|\s)#.*$/, '$1'))
+    .filter((line) => line.trim());
+  for (const [index, line] of entries.entries()) {
+    let indent = line.length - line.trimStart().length;
+    let entry = line.trim();
+    while (stack.length > 1 && indent <= stack[stack.length - 1].indent) stack.pop();
+    if (entry.startsWith('- ') && Array.isArray(stack[stack.length - 1].obj)) {
+      const item = {};
+      stack[stack.length - 1].obj.push(item);
+      stack.push({ indent, obj: item });
+      indent += 2;
+      entry = entry.slice(2);
+    }
+    const m = entry.match(/^([^:]+):\s*(.*)$/);
     if (!m) continue;
     const key = m[1].trim();
     let value = m[2].trim();
-    while (stack.length > 1 && indent <= stack[stack.length - 1].indent) stack.pop();
     const parent = stack[stack.length - 1].obj;
     if (value === '') {
-      const child = {};
+      const next = entries[index + 1] || '';
+      const child = next.length - next.trimStart().length > indent && next.trimStart().startsWith('- ') ? [] : {};
       parent[key] = child;
       stack.push({ indent, obj: child });
     } else {
@@ -172,7 +183,7 @@ function restartAliasCandidates(value) {
 }
 
 // Node version to bake into the image — from config override, else the project's .envrc
-// (`nvm use X.Y.Z`); srv.cjs reads the same .envrc, so they must match.
+// (`nvm use X.Y.Z`); srv.js reads the same .envrc, so they must match.
 function readNodeVersion(cfg) {
   if (cfg.container && cfg.container.nodeVersion) return String(cfg.container.nodeVersion);
   try {
@@ -223,6 +234,7 @@ function loadConfig(alias) {
   const branch = project.branch || 'master';
   const deployYml = `branch: ${JSON.stringify(branch)}\n${updateYaml}`;
   const dcfg = cfg.update || {};
+  const connections = server.connections;
 
   const name = cfg.service?.name ? readProjectName(cfg) : `${readProjectName(cfg)}-${alias}`;
   const instance = (cfg.service && cfg.service.instance) || 'prod';
@@ -234,6 +246,19 @@ function loadConfig(alias) {
   safe(deploymentMode, /^(?:systemd|docker)$/, 'deployment.mode');
   safe(readNodeVersion(cfg), /^\d+\.\d+\.\d+$/, 'container.nodeVersion');
   safe(mcp.dns, /^(?=.{1,253}$)[a-zA-Z0-9][a-zA-Z0-9.-]*$/, 'mcp.dns');
+  if (connections !== undefined) {
+    if (!Array.isArray(connections) || !connections.length) fail('Expected a non-empty server.connections list');
+    for (const connection of connections) {
+      safe(connection.host || '', /^[a-zA-Z0-9][a-zA-Z0-9.-]*$/, 'server.connections host');
+      connection.port ??= '22';
+      safe(connection.port, /^\d+$/, 'server.connections port');
+      if (Number(connection.port) < 1 || Number(connection.port) > 65535) fail('Invalid server.connections port');
+    }
+  }
+  if (server.hostKeyAlias) safe(server.hostKeyAlias, /^[a-zA-Z0-9][a-zA-Z0-9.-]*$/, 'server.hostKeyAlias');
+  if (git.useRemoteDeployKey === 'true' && deploymentMode !== 'systemd') {
+    fail('git.useRemoteDeployKey is available only in systemd mode');
+  }
   for (const [value, label] of [
     [local.webServer?.port || '9049', 'webServer.port'],
     [server.port || '22', 'server.port'],
@@ -265,12 +290,15 @@ function loadConfig(alias) {
     deploymentMode,
     restartAliasCandidates: restartAliasCandidates(cfg.service?.aliasSource || readPackageName()),
     nodeVersion: readNodeVersion(cfg),
-    host: req(server.host, 'server.host'),
-    port: server.port || '22',
+    host: connections?.[0].host || req(server.host, 'server.host'),
+    port: connections?.[0].port || server.port || '22',
+    connections,
+    hostKeyAlias: server.hostKeyAlias,
     user: req(server.user, 'server.user'),
     keyPath: req(server.keyPath, 'server.keyPath'),
     repoUrl: req(project.repoUrl || git.repoUrl, 'project.repoUrl'),
     deployKeyPath: git.deployKeyPath || project.deployKeyPath || '',
+    useRemoteDeployKey: git.useRemoteDeployKey === 'true',
     branch,
     projectPath,
     statePath,
@@ -292,7 +320,7 @@ function loadConfig(alias) {
 }
 
 // ── SSH helpers ──────────────────────────────────────────────────────────────
-function sshBaseArgs(cfg) {
+function sshBaseArgs(cfg, timeout = 15) {
   return [
     '-i',
     cfg.keyPath,
@@ -301,9 +329,31 @@ function sshBaseArgs(cfg) {
     '-o',
     'StrictHostKeyChecking=accept-new',
     '-o',
-    'ConnectTimeout=15',
+    `ConnectTimeout=${timeout}`,
+    ...(cfg.connections ? ['-o', `HostName=${cfg.host}`, '-o', 'IdentitiesOnly=yes'] : []),
+    ...(cfg.hostKeyAlias ? ['-o', `HostKeyAlias=${cfg.hostKeyAlias}`] : []),
     `${cfg.user}@${cfg.host}`,
   ];
+}
+
+function selectConnection(cfg) {
+  if (!cfg.connections) return;
+  for (const connection of cfg.connections) {
+    const candidate = { ...cfg, ...connection };
+    const result = spawnSync('ssh', ['-o', 'BatchMode=yes', ...sshBaseArgs(candidate, 4), 'true'], {
+      encoding: 'utf8',
+      timeout: 7000,
+      windowsHide: true,
+    });
+    if (result.status === 0) {
+      Object.assign(cfg, connection);
+      say(`SSH connection established via ${cfg.host}:${cfg.port}.`);
+      return;
+    }
+    const details = result.stderr?.trim() || result.error?.message || `Exit code: ${result.status}.`;
+    console.error(`Connection to ${candidate.host}:${candidate.port} failed.\n${details}`);
+  }
+  fail('Could not connect to the server at any of the configured addresses.');
 }
 
 // Execute on the server. For non-interactive runs the script is streamed to a
@@ -604,11 +654,16 @@ fi`;
 }
 
 function cmdDeploySystemd(cfg) {
-  if (!cfg.deployKeyPath) fail('git.deployKeyPath is not set. Run: node remote.cjs keygen');
-  if (!fs.existsSync(cfg.deployKeyPath))
-    fail(`Deploy key not found: ${cfg.deployKeyPath}. Run: node remote.cjs keygen`);
+  if (!cfg.useRemoteDeployKey && !cfg.deployKeyPath) {
+    fail('git.deployKeyPath is not set. Run: node remote.js keygen');
+  }
+  if (!cfg.useRemoteDeployKey && !fs.existsSync(cfg.deployKeyPath))
+    fail(`Deploy key not found: ${cfg.deployKeyPath}. Run: node remote.js keygen`);
 
-  const keyB64 = b64(fs.readFileSync(cfg.deployKeyPath, 'utf8'));
+  const installKey = cfg.useRemoteDeployKey
+    ? 'test -s "$DEPLOY_KEY" || { echo "Repository deploy key is missing: $DEPLOY_KEY" >&2; exit 1; }'
+    : `printf '%s' ${sq(b64(fs.readFileSync(cfg.deployKeyPath, 'utf8')))} | base64 -d > "$SECRET_DIR/id_ed25519"
+install -m 600 "$SECRET_DIR/id_ed25519" "$DEPLOY_KEY"`;
   const localYamlB64 = b64(cfg.localYaml);
   const deployCfgB64 = b64(cfg.deployConfigYaml);
   const cronName = sanitizeName(cfg.name);
@@ -625,12 +680,11 @@ trap 'rm -rf -- "$SECRET_DIR"' EXIT
 for COMMAND in git node npm systemctl; do
   command -v "$COMMAND" >/dev/null 2>&1 || { echo "Required command is missing: $COMMAND" >&2; exit 1; }
 done
-printf '%s' ${sq(keyB64)} | base64 -d > "$SECRET_DIR/id_ed25519"
 printf '%s' ${sq(localYamlB64)} | base64 -d > "$SECRET_DIR/local.yaml"
 printf '%s' ${sq(deployCfgB64)} | base64 -d > "$SECRET_DIR/config.yml"
 mkdir -p "$HOME/.ssh" "$PROJECT_PATH"
 chmod 700 "$HOME/.ssh"
-install -m 600 "$SECRET_DIR/id_ed25519" "$DEPLOY_KEY"
+${installKey}
 GIT_HOST=$(node -p 'new URL(process.argv[1]).hostname' ${sq(cfg.repoUrl)})
 GIT_PORT=$(node -p 'new URL(process.argv[1]).port || 22' ${sq(cfg.repoUrl)})
 ssh-keyscan -p "$GIT_PORT" -t ed25519,rsa "$GIT_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
@@ -688,9 +742,14 @@ fi
 ACTUAL_NODE=$(node --version | sed 's/^v//')
 [ "$ACTUAL_NODE" = ${sq(cfg.nodeVersion)} ] || {
   echo "Node.js ${cfg.nodeVersion} is required, found $ACTUAL_NODE" >&2; exit 1; }
-node scripts/runtime/run-progress.cjs dependencies npm ci --no-audit --no-fund
-node scripts/runtime/run-progress.cjs build npm run cb
-node deploy/srv.cjs install
+if [ -f scripts/runtime/run-progress.js ]; then
+  node scripts/runtime/run-progress.js dependencies npm ci --no-audit --no-fund
+  node scripts/runtime/run-progress.js build npm run cb
+else
+  npm ci --no-audit --no-fund
+  npm run cb
+fi
+node deploy/srv.js install --refresh
 systemctl restart ${SERVICE}
 
 NODE_BIN=$(command -v node)
@@ -704,14 +763,14 @@ ${cfg.reverseProxy ? reverseProxySnippet(cfg) : "echo 'Direct internal connectio
 `;
   say(`Deploying ${cfg.name} as a host systemd service on ${cfg.user}@${cfg.host}`);
   const code = sshRun(cfg, script);
-  if (code !== 0) fail(`Deploy failed (exit ${code}). Run: node remote.cjs --server ${cfg.alias} status`);
+  if (code !== 0) fail(`Deploy failed (exit ${code}). Run: node remote.js --server ${cfg.alias} status`);
   say(`Done. systemd service ${SERVICE} is ready at ${cfg.publicUrl}`);
 }
 
 function cmdDeployDocker(cfg) {
-  if (!cfg.deployKeyPath) fail('git.deployKeyPath is not set. Run: node remote.cjs keygen');
+  if (!cfg.deployKeyPath) fail('git.deployKeyPath is not set. Run: node remote.js keygen');
   if (!fs.existsSync(cfg.deployKeyPath))
-    fail(`Deploy key not found: ${cfg.deployKeyPath}. Run: node remote.cjs keygen`);
+    fail(`Deploy key not found: ${cfg.deployKeyPath}. Run: node remote.js keygen`);
   if (!fs.existsSync(DOCKERFILE)) fail(`Dockerfile not found: ${DOCKERFILE}`);
 
   const keyB64 = b64(fs.readFileSync(cfg.deployKeyPath, 'utf8'));
@@ -776,8 +835,8 @@ ${cfg.reverseProxy ? reverseProxySnippet(cfg) : "echo 'Direct internal connectio
 `;
   say('Starting container and wiring up the reverse proxy (Caddy or nginx)...');
   code = sshRun(cfg, runScript);
-  if (code !== 0) fail(`Deploy failed (exit ${code}). Run: node remote.cjs status`);
-  say(`Done. First boot builds inside the container; watch it with: node remote.cjs status`);
+  if (code !== 0) fail(`Deploy failed (exit ${code}). Run: node remote.js status`);
+  say(`Done. First boot builds inside the container; watch it with: node remote.js status`);
   say(`Endpoint (once built): ${cfg.publicUrl}/health`);
 }
 
@@ -812,7 +871,7 @@ echo -n 'last update verdict (historical): '
 docker exec ${CONTAINER} cat ${lp.status} 2>/dev/null || echo '(no update has run yet — cron checks every minute)'
 ERRS=$(docker exec ${CONTAINER} grep -aF '[ERROR]' ${lp.lastDeploy} 2>/dev/null | wc -l | tr -d ' ')
 if [ "\${ERRS:-0}" -gt 0 ] 2>/dev/null; then
-  echo "⚠ \${ERRS} error line(s) in the last update run — details: node remote.cjs updatelog"
+  echo "⚠ \${ERRS} error line(s) in the last update run — details: node remote.js updatelog"
   docker exec ${CONTAINER} grep -aF '[ERROR]' ${lp.lastDeploy} 2>/dev/null | tail -4
 else
   echo 'no errors flagged in the last update run'
@@ -1070,11 +1129,11 @@ function cmdShell(cfg) {
   sshRun(cfg, `docker exec -it ${CONTAINER} bash -l`, { interactive: true });
 }
 
-// Run an arbitrary command inside the container: `node remote.cjs exec -- <cmd...>`.
+// Run an arbitrary command inside the container: `node remote.js exec -- <cmd...>`.
 function cmdExec(cfg, args) {
   const idx = args.indexOf('--');
   const parts = idx >= 0 ? args.slice(idx + 1) : args;
-  if (!parts.length) fail('Usage: node remote.cjs exec -- <command...>');
+  if (!parts.length) fail('Usage: node remote.js exec -- <command...>');
   const inner = parts.join(' ');
   if (cfg.deploymentMode === 'systemd') {
     say(`Running in the host project checkout: ${inner}`);
@@ -1194,7 +1253,9 @@ function cmdUninstall(cfg, yes) {
 }
 
 function cmdSsh(cfg) {
-  console.log(`ssh ${sshBaseArgs(cfg).join(' ')}`);
+  for (const connection of cfg.connections || [{ host: cfg.host, port: cfg.port }]) {
+    console.log(`ssh ${sshBaseArgs({ ...cfg, ...connection }).join(' ')}`);
+  }
 }
 
 // ── Entry point ──────────────────────────────────────────────────────────────
@@ -1202,7 +1263,7 @@ function main() {
   const argv = process.argv.slice(2);
   if (!argv.length || argv.includes('--help') || argv[0] === 'help') {
     console.log(
-      'node remote.cjs --server <alias> <show|keygen|deploy|status|start|stop|restart|update|push-config|logs|bootlog|updatelog|shell|exec|uninstall|ssh>',
+      'node remote.js --server <alias> <show|keygen|deploy|status|start|stop|restart|update|push-config|logs|bootlog|updatelog|shell|exec|uninstall|ssh>',
     );
     return;
   }
@@ -1218,6 +1279,9 @@ function main() {
   say(
     `Target: ${cfg.alias}; mode: ${cfg.deploymentMode}; host: ${cfg.host}; project: ${cfg.projectPath}; branch: ${cfg.branch}`,
   );
+  const remoteCommands = ['deploy', 'status', 'stop', 'start', 'restart', 'push-config', 'config', 'update', 'logs',
+    'bootlog', 'updatelog', 'shell', 'exec'];
+  if (remoteCommands.includes(cmd) || (cmd === 'uninstall' && rest.includes('--yes'))) selectConnection(cfg);
   switch (cmd) {
     case 'show':
       console.log(
@@ -1226,6 +1290,7 @@ function main() {
             server: cfg.alias,
             deploymentMode: cfg.deploymentMode,
             host: cfg.host,
+            ...(cfg.connections ? { connections: cfg.connections } : {}),
             ...(cfg.deploymentMode === 'docker' ? { container: CONTAINER } : {}),
             projectPath: cfg.projectPath,
             statePath: cfg.statePath,
@@ -1234,6 +1299,7 @@ function main() {
             restartAliasCandidate: cfg.restartAliasCandidates[0],
             port: cfg.appPort,
             domain: cfg.dns,
+            publicUrl: cfg.publicUrl,
           },
           null,
           2,
@@ -1294,5 +1360,5 @@ function main() {
   }
 }
 
-if (require.main === module) main();
-module.exports = { selectServer, loadConfig, parseYaml, restartAliasCandidates };
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+export { selectServer, loadConfig, parseYaml, restartAliasCandidates };

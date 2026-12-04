@@ -6,7 +6,7 @@
 # On first boot the baked-in mcp-bootstrap.service clones the repository (read-only
 # Deploy Key delivered as a private file), installs config/local.yaml + deploy/config.yml,
 # writes .env, builds the project and installs it as a systemd service through the
-# repo's own deploy/srv.cjs. A cron job then runs the repo's update.js every
+# repo's own deploy/srv.js. A cron job then runs the repo's update.js every
 # minute, which git-pulls the branch and, on change, rebuilds and restarts the
 # service (and notifies, if the project configures it).
 #
@@ -124,11 +124,16 @@ WS_PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-}
 ENVV
 
 # Dependencies + build.
-node scripts/runtime/run-progress.cjs dependencies npm ci --no-audit --no-fund
-node scripts/runtime/run-progress.cjs build npm run cb
+if [ -f scripts/runtime/run-progress.js ]; then
+  node scripts/runtime/run-progress.js dependencies npm ci --no-audit --no-fund
+  node scripts/runtime/run-progress.js build npm run cb
+else
+  npm ci --no-audit --no-fund
+  npm run cb
+fi
 
 # Install (or reinstall) the app as a systemd service via the repo's own script.
-node deploy/srv.cjs install
+node deploy/srv.js install
 
 # Auto-update every minute: stable node symlink (cron PATH is minimal); update.js
 # itself sources .envrc for its yarn/build steps.

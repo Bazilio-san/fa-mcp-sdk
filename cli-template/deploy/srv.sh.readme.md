@@ -1,4 +1,4 @@
-# srv.cjs
+# srv.js
 Universal script for managing systemd services of Node.js applications.
 
 ## Features
@@ -10,23 +10,24 @@ Universal script for managing systemd services of Node.js applications.
 - ✅ **systemd unit generation**: Correct paths and settings
 - ✅ **Process management**: Stops processes bound to ports on deletion
 - ✅ **Instance support**: Service name can be extended with suffix `--<instance>` from `.env` (variable `SERVICE_INSTANCE`)
+- ✅ **Refresh of an installed service**: `install --refresh` points an existing unit at the current Node.js binary
 
 ## Requirements and how to run
 
-- The file is executable: `deploy/srv.cjs` has a shebang `#!/usr/bin/env node`. On the server, make sure the file has execute permissions:
+- The file is executable: `deploy/srv.js` has a shebang `#!/usr/bin/env node`. On the server, make sure the file has execute permissions:
 
 ```bash
-chmod +x deploy/srv.cjs
+chmod +x deploy/srv.js
 ```
 
 - You can run it in two equivalent ways:
 
 ```bash
 # From the project root or from the deploy/ folder
-./deploy/srv.cjs <command> [options]
+./deploy/srv.js <command> [options]
 
 # Or via node
-node deploy/srv.cjs <command> [options]
+node deploy/srv.js <command> [options]
 ```
 
 ## Commands
@@ -35,17 +36,17 @@ node deploy/srv.cjs <command> [options]
 
 ```bash
 # Basic install (auto-detect everything)
-./deploy/srv.cjs install
-./deploy/srv.cjs i
+./deploy/srv.js install
+./deploy/srv.js i
 
 # With a custom service name
-./deploy/srv.cjs install -n my-custom-service
+./deploy/srv.js install -n my-custom-service
 
 # With a specific Node.js version
-./deploy/srv.cjs install -v 20.10.0
+./deploy/srv.js install -v 20.10.0
 
 # Combined params
-./deploy/srv.cjs i -n custom-service -v 22.17.1
+./deploy/srv.js i -n custom-service -v 22.17.1
 ```
 
 **What happens:**
@@ -55,21 +56,31 @@ node deploy/srv.cjs <command> [options]
 4. `systemctl daemon-reload` is executed
 5. `systemctl enable --now <service_name>` is executed
 
+If the service is already installed, the script reports it and changes nothing. With `--refresh` it additionally
+points the existing unit's `ExecStart` at the currently resolved Node.js binary and reloads systemd, so a new
+Node.js version takes effect without reinstalling the service:
+
+```bash
+./deploy/srv.js install --refresh
+```
+
+The option refuses units with an unexpected `WorkingDirectory` or `ExecStart` shape and leaves them untouched.
+
 ### Delete service
 
 ```bash
 # Auto-detect port from config
-./deploy/srv.cjs delete
-./deploy/srv.cjs d
+./deploy/srv.js delete
+./deploy/srv.js d
 
 # With a custom service name
-./deploy/srv.cjs delete -n custom-service
+./deploy/srv.js delete -n custom-service
 
 # With a specific port
-./deploy/srv.cjs delete -p 1234
+./deploy/srv.js delete -p 1234
 
 # Combined params
-./deploy/srv.cjs d -n custom-service -p 1234
+./deploy/srv.js d -n custom-service -p 1234
 ```
 
 **What happens:**
@@ -84,11 +95,11 @@ node deploy/srv.cjs <command> [options]
 
 ```bash
 # Full reinstall
-./deploy/srv.cjs reinstall
-./deploy/srv.cjs r
+./deploy/srv.js reinstall
+./deploy/srv.js r
 
 # With params
-./deploy/srv.cjs r -n custom-service -v 22.17.1 -p 1234
+./deploy/srv.js r -n custom-service -v 22.17.1 -p 1234
 ```
 
 **What happens:**
@@ -103,8 +114,8 @@ node deploy/srv.cjs <command> [options]
 The script computes directories by itself (within Node.js runtime):
 
 ```javascript
-// deploy/srv.cjs
-const SCRIPT_DIR = __dirname;           // /path/to/project/deploy/
+// deploy/srv.js
+const SCRIPT_DIR = import.meta.dirname;  // /path/to/project/deploy/
 const PROJECT_ROOT = path.resolve(SCRIPT_DIR, '..'); // /path/to/project/
 process.chdir(PROJECT_ROOT);
 ```
@@ -119,7 +130,7 @@ process.chdir(PROJECT_ROOT);
 
 1. **CLI param `-v <version>`** (highest priority)
    ```bash
-   ./deploy/srv.cjs install -v 20.10.0
+   ./deploy/srv.js install -v 20.10.0
    ```
 
 2. **`.envrc` file in the project root**

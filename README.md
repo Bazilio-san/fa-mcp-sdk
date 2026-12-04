@@ -155,7 +155,7 @@ my-mcp-server/
 │   ├── config.example.yml       # Deployment config example
 │   ├── pm2.config.js            # PM2 process manager config
 │   ├── pm2reg.sh                # PM2 registration script
-│   ├── srv.cjs                  # Server management script
+│   ├── srv.js                  # Server management script
 │   └── srv.sh.readme.md         # Server script documentation
 ├── FA-MCP-SDK-DOC/              # FA-MCP-SDK Documentation
 ├── scripts/                     # Utility scripts
@@ -339,8 +339,8 @@ pm2 start deploy/pm2.config.js
 ### Systemd Service
 ```bash
 npm run build
-chmod +x deploy/srv.cjs
-./deploy/srv.cjs install
+chmod +x deploy/srv.js
+./deploy/srv.js install
 ```
 
 ### Consul Registration

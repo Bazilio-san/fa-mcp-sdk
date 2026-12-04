@@ -30,7 +30,7 @@ with concrete next-step options (retry, fix, roll back, leave-as-is) — never s
 1. Parse arguments           → resolve FROM/TO refs
 2. Validate refs             → fail fast on bogus versions
 3. Preflight safety          → branch + uncommitted-changes check
-4. Install TO into project   → run `install-target-sdk.mjs` (yarn add + copy update-sdk.js + run it)
+4. Install TO into project   → run `install-target-sdk.js` (npm or yarn add + copy update-sdk.js + run it)
 5. Analyze diff              → categorize every change as Auto / Needs-Input / Manual
 6. Build execution plan
 7. PRESENT PLAN + CONFIRM    ← blocking gate; nothing else mutates until user says go
@@ -156,7 +156,7 @@ This is the first mutating action. From here on, we're committed to either finis
 Run the bundled wrapper from the project root — it performs all three sub-steps in one go:
 
 ```bash
-node .agents/skills/upgrade-sdk/scripts/install-target-sdk.mjs <TO>
+node .agents/skills/upgrade-sdk/scripts/install-target-sdk.js <TO>
 ```
 
 where `<TO>` is either:
@@ -164,7 +164,8 @@ where `<TO>` is either:
 - a git URL with a commit hash (e.g. `https://github.com/Bazilio-san/fa-mcp-sdk#<TO-commit>`).
 
 The wrapper sequentially:
-1. runs `yarn add fa-mcp-sdk@<TO>`;
+1. installs `fa-mcp-sdk@<TO>` with npm (`--save-exact`) when the project has `package-lock.json`, or with Yarn
+   (`yarn add`) otherwise;
 2. copies `node_modules/fa-mcp-sdk/scripts/update-sdk.js` over the project's `scripts/update-sdk.js` (overwriting
    the existing file so the project always uses the updater shipped with the target SDK version);
 3. runs `node scripts/update-sdk.js` from the project root.
@@ -358,7 +359,7 @@ For each hit, capture file:line and the exact replacement plan — needed for St
 For every change found in Step 5, assign one of four categories:
 
 ### Auto — LLM applies without asking
-- `node .agents/skills/upgrade-sdk/scripts/install-target-sdk.mjs <TO>` (already done in Step 4 — installs SDK,
+- `node .agents/skills/upgrade-sdk/scripts/install-target-sdk.js <TO>` (already done in Step 4 — installs SDK,
   refreshes `scripts/update-sdk.js`, and runs it)
 - Adding a brand-new config key to `config/default.yaml` when the project doesn't override it
 - Adding new env var mappings to `config/custom-environment-variables.yaml`
@@ -409,8 +410,8 @@ Render the plan in the conversation in the detected language:
 ## Upgrade plan: fa-mcp-sdk v<FROM> → v<TO>
 
 ### 🤖 I will do automatically (N items)
-1. ✅ node .agents/skills/upgrade-sdk/scripts/install-target-sdk.mjs <TO>   [already done]
-   (yarn add + refresh `scripts/update-sdk.js` + run `node scripts/update-sdk.js`)
+1. ✅ node .agents/skills/upgrade-sdk/scripts/install-target-sdk.js <TO>   [already done]
+   (install + refresh `scripts/update-sdk.js` + run `node scripts/update-sdk.js`)
 2. Add new key `webServer.foo` (default `bar`) to `config/default.yaml`
 3. Copy new template file `.run/new-task.run.xml` (renamed from `r/new-task.xml`)
 4. Add dep `some-pkg@^1.2.3` to package.json `dependencies`
@@ -530,7 +531,7 @@ Apply the user's choice:
   to the relevant 5.4 entry and apply the migration plan, instead of debugging the error in isolation.
 - **retry** → rerun the failing step once. If it fails again, present the same four options.
 - **rollback** → re-run the wrapper with the previous ref:
-  `node .agents/skills/upgrade-sdk/scripts/install-target-sdk.mjs <FROM>` (uses a git URL form for commit hashes,
+  `node .agents/skills/upgrade-sdk/scripts/install-target-sdk.js <FROM>` (uses a git URL form for commit hashes,
   e.g. `https://github.com/Bazilio-san/fa-mcp-sdk#<FROM-commit>`), then `git checkout <pre-upgrade-hash> -- .`.
   If the user stashed changes in Step 3, restore them with `git stash pop`. Report what was rolled back.
 - **leave-as-is** → no further changes. Final report will clearly mark the failure and what remains unverified.
@@ -606,7 +607,7 @@ Pre-upgrade commit: <hash>
 - Prior SDK version: `v<FROM>`
 - To roll back manually:
   ```bash
-  node .agents/skills/upgrade-sdk/scripts/install-target-sdk.mjs <FROM>
+  node .agents/skills/upgrade-sdk/scripts/install-target-sdk.js <FROM>
   git checkout <hash> -- .
   ```
 

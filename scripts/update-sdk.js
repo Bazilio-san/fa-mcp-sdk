@@ -197,7 +197,7 @@ const scriptsSrcDir = join(cwd, './node_modules/fa-mcp-sdk/scripts');
 const scriptsDestDir = join(cwd, 'scripts');
 const individualScripts = [
   '+x.js',
-  'cc-hook-oxlint-oxfmt-fix.cjs',
+  'cc-hook-oxlint-oxfmt-fix.js',
   'claude-2-agents-symlink.js',
   'clone-mcp-ext-apps.js',
   'fcp.js',
@@ -206,7 +206,11 @@ const individualScripts = [
   'pre-commit',
   'remove-nul.js',
   'update-sdk.js',
+  'zip-secrets.js',
+  'developer-secrets.example.yaml',
 ];
+// Project-owned files: created when missing, never overwritten.
+const projectScripts = ['zip-secrets.txt'];
 
 for (const file of individualScripts) {
   const src = join(scriptsSrcDir, file);
@@ -217,4 +221,15 @@ for (const file of individualScripts) {
   mkdirSync(dirname(dest), { recursive: true });
   cpSync(src, dest);
   console.log(`scripts/${file} updated`);
+}
+
+for (const file of projectScripts) {
+  const src = join(scriptsSrcDir, file);
+  const dest = join(scriptsDestDir, file);
+  if (existsSync(dest) || !existsSync(src)) {
+    continue;
+  }
+  mkdirSync(dirname(dest), { recursive: true });
+  cpSync(src, dest);
+  console.log(`scripts/${file} created`);
 }

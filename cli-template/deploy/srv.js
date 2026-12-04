@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * srv.cjs - Unified systemd service management script (Node.js version)
+ * srv.js - Unified systemd service management script (Node.js version)
  * Analog of deploy/srv.sh
  * Can be run from project root or from deploy/ directory
  */
@@ -15,13 +15,14 @@ const r = '\x1b[1;31m', lr = '\x1b[0;31m';
 const y = '\x1b[1;33m', ly = '\x1b[0;33m';
 const c0 = '\x1b[0m';
 
-const fs = require('fs');
-const path = require('path');
-const os = require('os');
-const { execSync, spawn, spawnSync } = require('child_process');
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { createRequire } from 'node:module';
+import { execSync, spawn, spawnSync } from 'node:child_process';
 
 /* Script configuration */
-const SCRIPT_DIR = __dirname; // deploy/
+const SCRIPT_DIR = import.meta.dirname; // deploy/
 const PROJECT_ROOT = path.resolve(SCRIPT_DIR, '..'); // Project root
 process.chdir(PROJECT_ROOT);
 
@@ -29,6 +30,7 @@ let SERVICE_NAME = '';
 let NODE_VERSION = '';
 let PORT = '';
 let COMMAND = '';
+let REFRESH = false;
 
 const trim = (v) => String(v || '').trim();
 
@@ -54,7 +56,7 @@ function sh (cmd, opts = {}) {
 function showUsage () {
   const usage = `
 Usage:
-  ${process.argv[1]} i|install [-n <service_name>] [-v <node_version>]
+  ${process.argv[1]} i|install [-n <service_name>] [-v <node_version>] [--refresh]
   ${process.argv[1]} d|delete  [-n <service_name>] [-p <port>]
   ${process.argv[1]} r|reinstall [-n <service_name>] [-p <port>] [-v <node_version>]
 
@@ -67,6 +69,7 @@ Options:
   -n <name>     - Alternative service name (default: from package.json)
   -v <version>  - Node.js version (default: auto-detected)
   -p <port>     - Port number for service cleanup (default: auto-detected)
+  --refresh    - Update the Node.js executable in an installed project service
 
 Working directories:
   Script location: ${SCRIPT_DIR}
@@ -230,7 +233,6 @@ async function detectPort () {
   // Try to load config from project root
   try {
     // Ensure module resolution relative to project root
-    const createRequire = require('module').createRequire;
     const projectRequire = createRequire(path.join(PROJECT_ROOT, 'package.json'));
     let cfg;
     try {
@@ -309,6 +311,29 @@ ${lc}   Project root: ${g}${PROJECT_ROOT}${c0}
   err(cfgInfo);
 
   if (serviceExists(serviceName)) {
+    if (REFRESH) {
+      const serviceFile = `/etc/systemd/system/${serviceName}.service`;
+      const unit = fs.readFileSync(serviceFile, 'utf8');
+      const commands = unit.match(/^ExecStart=.*$/gm) || [];
+      const start = commands.length === 1 ? commands[0].match(/^ExecStart=\/\S+\/node(\s+.+)$/) : null;
+      if (!unit.split('\n').includes(`WorkingDirectory=${PROJECT_ROOT}`) || !start) {
+        throw new Error(`Cannot refresh the startup command for ${serviceName}: unexpected unit configuration`);
+      }
+      const desired = `ExecStart=${nodePath}${start[1]}`;
+      if (commands[0] !== desired) {
+        const temporaryFile = `${serviceFile}.${process.pid}.tmp`;
+        try {
+          fs.writeFileSync(temporaryFile, unit.replace(commands[0], () => desired), {
+            flag: 'wx',
+            mode: fs.statSync(serviceFile).mode & 0o777,
+          });
+          fs.renameSync(temporaryFile, serviceFile);
+        } finally {
+          fs.rmSync(temporaryFile, { force: true });
+        }
+      }
+      sh('systemctl daemon-reload');
+    }
     err(`${c}**** Service ${g}${serviceName}${c} already installed ****${c0}`);
     return;
   }
@@ -421,6 +446,9 @@ async function main () {
         break;
       case '-p':
         PORT = args.shift() || '';
+        break;
+      case '--refresh':
+        REFRESH = true;
         break;
       default:
         err(`${r}**** Error: Unknown option '${a}' ****${c0}`);

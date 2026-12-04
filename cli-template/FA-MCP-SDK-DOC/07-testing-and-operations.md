@@ -410,7 +410,7 @@ The `.agents/skills/deploy/SKILL.md` skill keeps each installation in a separate
 Preview the resolved installation without connecting to its host:
 
 ```bash
-node .agents/skills/deploy/scripts/remote.cjs --server dev-1 show
+node .agents/skills/deploy/scripts/remote.js --server dev-1 show
 ```
 
 Pass the same required `--server <alias>` option to `deploy`, `update`, `status`, and every other remote command.
@@ -425,7 +425,7 @@ success only after the readiness check passes. See the skill for migration and r
 success even when the branch has no changes or a subsequent build fails. Temporary Git connection failures
 are retried after 2, 4 and 8 seconds. Run `npm run test:update` to exercise the updater locally.
 
-New installations schedule `update.js`. On an existing installation, run the updated `remote.cjs --server
+New installations schedule `update.js`. On an existing installation, run the updated `remote.js --server
 <alias> update` command to migrate the scheduled job when `update.js` appears in the checkout.
 In systemd mode, this command loads NVM when installed and selects the configured Node.js version.
 The updater selects npm for dependency installation and the TypeScript build when the updated checkout contains
@@ -457,3 +457,19 @@ Browser requests must match `webServer.originHosts`; verify both an allowed and 
 to trusted sources with the host or network firewall. Do not install the generated HTTPS reverse-proxy template for
 this mode unless it is configured separately. Verify `/health`, `/ready`, and a real MCP request against the running
 process, and report the tested address rather than inferring remote availability from a local start.
+
+### Moving local secrets to another workstation
+
+`npm run secrets:zip` packs files that Git ignores into `secrets.local.zip`: `.env`, `config/local.yaml`,
+`.claude/settings.local.json`, `servers.local.md` and the private deployment settings. `npm run secrets:unzip`
+restores them into another checkout and refuses to overwrite differing files unless `--force` is passed. Git ignores
+both the archive and `scripts/developer-secrets.local.yaml`. Move the archive over a trusted channel and delete it
+after restoring, because it stores credentials in plain form.
+
+List additional project files in `scripts/zip-secrets.txt`: one project-relative path per line, or `/pattern/flags`
+for a regular expression over file paths. To prepare the archive for another developer, copy
+`scripts/developer-secrets.example.yaml` to `scripts/developer-secrets.local.yaml` and run
+`npm run secrets:zip -- -u <alias>`. The rules of that developer replace paths, passwords and tokens inside the
+archive only; working files stay unchanged. The script uses an installed archiver (`zip`, 7-Zip or WinRAR) and falls
+back to the optional `fflate` dependency. `npm run update-sdk-docs` refreshes the script and creates a missing
+`scripts/zip-secrets.txt`; an existing list is never overwritten.

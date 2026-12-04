@@ -16,7 +16,7 @@ import {
   waitForHealth,
   writeCheckStatus,
   fetchWithRetry,
-} from './deploy/update-state.cjs';
+} from './deploy/update-state.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -101,7 +101,7 @@ const clearHtmlColors = (text) => text.replace(/<\/?(red|y|g|r|status)>/g, '');
 
 const logIt = (msg, isTitle) => {
   if (isTitle) {
-    const lng = 60 - (msg.length + 2);
+    const lng = Math.max(0, 60 - (msg.length + 2));
     const left = Math.floor(lng / 2);
     const right = lng - left;
     msg = `${'='.repeat(left)} ${msg} ${'='.repeat(right)}`;

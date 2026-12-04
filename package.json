@@ -1,7 +1,7 @@
 {
   "name": "fa-mcp-sdk",
   "productName": "FA MCP SDK",
-  "version": "0.12.151",
+  "version": "0.12.152",
   "description": "Core infrastructure and templates for building Model Context Protocol (MCP) servers with TypeScript",
   "type": "module",
   "main": "dist/core/index.js",
@@ -21,6 +21,7 @@
     "config/test.yaml",
     "config/custom-environment-variables.yaml",
     "config/_local.yaml",
+    "config/CONFIG-RULE.md",
     "src/template/**/*",
     "src/tests/**/*",
     "scripts/**/*",

@@ -9,6 +9,8 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "secrets:zip": "node scripts/zip-secrets.js pack",
+    "secrets:unzip": "node scripts/zip-secrets.js unpack",
     "start": "node dist/src/start.js",
     "build": "node ./node_modules/typescript7/bin/tsc",
     "clean": "rimraf dist",
@@ -34,7 +36,7 @@
     "postinstall": "node ../scripts/npm/patch_node_modules.js",
     "check-llm": "node node_modules/fa-mcp-sdk/dist/core/agent-tester/check-llm.js",
     "consul:unreg": "node node_modules/fa-mcp-sdk/dist/core/consul/deregister.js",
-    "test:update": "node --test tests/deploy/update.test.mjs",
+    "test:update": "node --test tests/deploy/update.test.js",
     "test": "jest",
     "test:mcp": "node tests/mcp/test-stdio.js",
     "test:mcp-http": "node tests/mcp/test-http.js",
@@ -57,12 +59,15 @@
     "email": "{{author.email}}"
   },
   "license": "MIT",
+  "optionalDependencies": {
+    "fflate": "^0.8.3"
+  },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "dotenv": "^18.0.9",
-    "fa-mcp-sdk": "^0.12.151",
+    "fa-mcp-sdk": "^0.12.152",
     "nodemailer": "^9.0.3",
     "yaml": "^2.9.1"
   },
