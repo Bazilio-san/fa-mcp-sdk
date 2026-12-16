@@ -5,6 +5,13 @@ All notable changes to `fa-mcp-sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.156] - 2026-12-17
+
+### Changed
+
+- Updated the Git author information in the repository history. New projects now depend on `fa-mcp-sdk` version
+  `^0.12.156`. Runtime behavior is unchanged.
+
 ## [0.12.155] - 2026-12-17
 
 ### Added
