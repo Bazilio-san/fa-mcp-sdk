@@ -181,6 +181,10 @@ function asJsonError<T = any>(json: T): IToolHandlerStructuredResponse<T>; // se
 function getJsonFromResult<T = any>(result: TToolHandlerResponse | any): T;
 ```
 
+Set `mcp.tools.compactJson: true` to omit indentation when generating JSON text from a tool result or error.
+This also applies to the compatibility text generated from structured content for clients without app support.
+It preserves explicit text, whitespace inside string values and the output of the standalone `ppj()` helper.
+
 ### When to Use Which
 
 - **`formatToolResult()` / `formatToolError()`** — Primary choices in tool handlers. Respect

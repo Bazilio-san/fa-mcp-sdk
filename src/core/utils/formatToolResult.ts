@@ -1,6 +1,6 @@
 import { appConfig } from '../bootstrap/init-config.js';
 
-import { isObject, ppj } from './utils.js';
+import { isObject, serializeToolJson } from './utils.js';
 import { IToolHandlerStructuredResponse, IToolHandlerTextResponse, TToolHandlerResponse } from '../_types_/types.js';
 
 const cleanUndefinedDeep = (value: any): void => {
@@ -72,7 +72,7 @@ export function formatToolResult<T = any>(json: T): TToolHandlerResponse<T> {
   if (typeof json === 'string') {
     return asTextContent(json) as IToolHandlerTextResponse;
   }
-  return asTextContent(ppj(json));
+  return asTextContent(serializeToolJson(json));
 }
 
 /**
@@ -132,7 +132,7 @@ export function formatToolError<T = any>(json: T): TToolHandlerResponse<T> {
   if (isObject(json)) {
     cleanUndefinedDeep(json);
   }
-  const text = typeof json === 'string' ? json : ppj(json);
+  const text = typeof json === 'string' ? json : serializeToolJson(json);
   return asTextError(text);
 }
 

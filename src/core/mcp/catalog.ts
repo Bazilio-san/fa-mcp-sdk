@@ -8,7 +8,7 @@ import {
   McpServerData,
 } from '../_types_/types.js';
 import { appConfig } from '../bootstrap/init-config.js';
-import { getTools } from '../utils/utils.js';
+import { getTools, serializeToolJson } from '../utils/utils.js';
 import { getMetrics } from '../metrics/metrics.js';
 import {
   applyDeprecationToDescription,
@@ -184,7 +184,7 @@ export function mirrorStructuredContent<T extends { structuredContent?: unknown;
   if (!hasText) {
     let serialized: string;
     try {
-      serialized = JSON.stringify(response.structuredContent ?? null, null, 2);
+      serialized = serializeToolJson(response.structuredContent ?? null);
     } catch {
       serialized = '';
     }

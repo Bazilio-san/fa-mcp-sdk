@@ -389,9 +389,11 @@ mcp:
   #> Tool listing and response behavior
   tools:
     #> Response format configuration.
-    #> - structuredContent — default — the response in result.structuredContent returns JSON
-    #> - text — in the response, serialized JSON is returned in result.content[0].text
+    #> - structuredContent — the response in result.structuredContent returns JSON
+    #> - text (default) — in the response, serialized JSON is returned in result.content[0].text
     answerAs: text
+    #> Omit indentation in generated JSON text. Strings supplied by handlers are preserved.
+    compactJson: false
     #> When true, strips `annotations` from tool listings returned to clients
     #> (hides hints like readOnlyHint / destructiveHint). Default: false.
     hideAnnotations: false

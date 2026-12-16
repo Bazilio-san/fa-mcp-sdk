@@ -138,6 +138,8 @@ interface IMCPConfig {
     transportType: 'stdio' | 'http';
     tools: {
       answerAs: 'text' | 'structuredContent';
+      /** Omit indentation in generated JSON tool text. Defaults to false. */
+      compactJson?: boolean;
       hideAnnotations: boolean;
       /**
        * Standard §8.3 — validate `tools/call` arguments against the tool's `inputSchema` before

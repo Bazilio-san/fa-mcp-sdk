@@ -134,6 +134,7 @@ mcp:
     # advertised to modern clients: declaring the schema obliges the server to answer with
     # conforming `structuredContent`, which the default `text` mode does not produce.
     answerAs: text
+    compactJson: false  # true omits indentation in generated JSON tool text
     hideAnnotations: false  # true — strip `annotations` from tool listings
     # Standard §8.3/§9.3 — validate tools/call arguments against each tool's inputSchema before
     # dispatch. Default true. In the modern era a violation comes back as a tool result with
@@ -529,6 +530,7 @@ curl -s ... -d '{"jsonrpc":"2.0","method":"tools/list","id":1,"params":{"cursor"
 | Key | Default | Notes |
 |-----|---------|-------|
 | `mcp.tools.answerAs` | `text` | `text` puts serialized JSON in `content[0].text`; `structuredContent` returns the object in `result.structuredContent`. It also gates `outputSchema`: a tool's schema is advertised to modern clients **only** under `structuredContent`, because declaring the schema obliges the server to answer with conforming `structuredContent` — which the `text` shape never produces. Env `MCP_TOOLS_ANSWER_AS`. |
+| `mcp.tools.compactJson` | `false` | Omit indentation and line breaks in generated JSON text for tool results, errors and compatibility copies. Preserves explicit text blocks and JSON string values. Env `MCP_TOOLS_COMPACT_JSON`. |
 | `mcp.tools.hideAnnotations` | `false` | Strip `annotations` (`readOnlyHint`, `destructiveHint`, …) from tool listings. Env `MCP_TOOLS_HIDE_ANNOTATIONS`. |
 | `mcp.tools.validateInput` | `true` | Validate `tools/call` arguments against the tool's `inputSchema` before dispatch. Env `MCP_TOOLS_VALIDATE_INPUT`. |
 

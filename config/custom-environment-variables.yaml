@@ -66,6 +66,9 @@ mcp:
       __format: number
   tools:
     answerAs: MCP_TOOLS_ANSWER_AS
+    compactJson:
+      __name: MCP_TOOLS_COMPACT_JSON
+      __format: boolean
     hideAnnotations: MCP_TOOLS_HIDE_ANNOTATIONS
     validateInput:
       __name: MCP_TOOLS_VALIDATE_INPUT

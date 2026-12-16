@@ -14,6 +14,9 @@ export const ppj = (v: any) => {
   return JSON.stringify(v, null, 2);
 };
 
+export const serializeToolJson = (value: unknown) =>
+  appConfig.mcp.tools.compactJson === true ? JSON.stringify(value) : ppj(value);
+
 export const isObject = (o: any): boolean => o && typeof o === 'object';
 
 export const isNonEmptyObject = (o: any): boolean =>
