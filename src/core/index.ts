@@ -65,7 +65,7 @@ export {
   oneRowMAIN,
 } from './db/pg-db.js';
 
-export type { IQueryPgArgsCOptional } from './db/pg-db.js';
+export type { IQueryPgArgsCOptional, TMainDBConnectionStatus } from './db/pg-db.js';
 
 export { BaseMcpError } from './errors/BaseMcpError.js';
 export type { IMcpErrorData } from './errors/BaseMcpError.js';

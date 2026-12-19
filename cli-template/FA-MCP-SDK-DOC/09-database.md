@@ -211,14 +211,17 @@ it early in `start.ts` so misconfigured servers fail immediately.
 
 ### 2.9. `getMainDBConnectionStatus()`
 
-Returns one of `'connected' | 'disconnected' | 'error' | 'db_not_used'`. Safe to call from a `/health`
-endpoint or admin page — never throws, never exits.
+Returns `TMainDBConnectionStatus`: `'connected' | 'error' | 'db_not_used'`. It runs `SELECT 1` on the main pool,
+so an idle database whose pool has already closed its connections is still `'connected'`. A refused connection, a
+failed query or no answer within 5 seconds gives `'error'`. Simultaneous callers share one probe. Safe to call from a
+`/health` endpoint or admin page — never throws, never exits. The SDK uses it for `/health`, `/ready` and the home
+page.
 
 ## 3. Types
 
 ```typescript
 // Re-exported by the SDK
-import { IQueryPgArgsCOptional } from 'fa-mcp-sdk';
+import { IQueryPgArgsCOptional, TMainDBConnectionStatus } from 'fa-mcp-sdk';
 
 // Directly from af-db-ts when you need them
 import { IQueryPgArgs, TDBRecord, TRecordSet } from 'af-db-ts';

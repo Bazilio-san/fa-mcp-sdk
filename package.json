@@ -1,7 +1,7 @@
 {
   "name": "fa-mcp-sdk",
   "productName": "FA MCP SDK",
-  "version": "0.12.156",
+  "version": "0.12.158",
   "description": "Core infrastructure and templates for building Model Context Protocol (MCP) servers with TypeScript",
   "type": "module",
   "main": "dist/core/index.js",
@@ -70,7 +70,8 @@
     "test:error-sanitize": "npm run build && node tests/error-sanitize.test.mjs",
     "test:binary-resource": "npm run build && node tests/binary-resource.test.mjs",
     "test:error-codes": "npm run build && node tests/error-codes.test.mjs",
-    "test:completions": "npm run build && node tests/completions.test.mjs"
+    "test:completions": "npm run build && node tests/completions.test.mjs",
+    "test:db-status": "npm run build && node tests/db-status.test.mjs"
   },
   "keywords": [
     "mcp",

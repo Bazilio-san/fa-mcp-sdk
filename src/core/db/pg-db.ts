@@ -1,15 +1,6 @@
 // noinspection UnnecessaryLocalVariableJS
 
-import {
-  getInsertSqlPg,
-  getMergeSqlPg,
-  IPoolClientPg,
-  IQueryPgArgs,
-  queryPg,
-  getPoolPg,
-  TDBRecord,
-  TRecordSet,
-} from 'af-db-ts';
+import { getInsertSqlPg, getMergeSqlPg, IQueryPgArgs, queryPg, getPoolPg, TDBRecord, TRecordSet } from 'af-db-ts';
 import { QueryResult, QueryResultRow } from 'pg';
 import pgvector from 'pgvector/pg';
 
@@ -22,6 +13,14 @@ export interface IQueryPgArgsCOptional extends Omit<IQueryPgArgs, 'connectionId'
 }
 
 const connectionId = 'main';
+
+/** Upper bound for one database probe of `/health`, `/ready` and the home page. */
+const STATUS_PROBE_TIMEOUT_MS = 5_000;
+
+export type TMainDBConnectionStatus = 'connected' | 'error' | 'db_not_used';
+
+const mainTypeFunctions = () =>
+  appConfig.db.postgres!.dbs[connectionId]?.usedExtensions?.includes('pgvector') ? [pgvector.registerTypes] : undefined;
 
 /**
  * Network-level errno codes and PostgreSQL SQLSTATE classes that mean "the database is
@@ -74,8 +73,9 @@ export const queryMAIN = async <R extends QueryResultRow = any>(
     arg = { sqlText: arg, connectionId, sqlValues, throwError } as IQueryPgArgs;
   }
   arg.connectionId = connectionId;
-  if (appConfig.db.postgres!.dbs[connectionId]?.usedExtensions?.includes('pgvector')) {
-    arg.registerTypesFunctions = [pgvector.registerTypes];
+  const registerTypesFunctions = mainTypeFunctions();
+  if (registerTypesFunctions) {
+    arg.registerTypesFunctions = registerTypesFunctions;
   }
   try {
     const res = await queryPg<R>(arg as IQueryPgArgs);
@@ -85,17 +85,45 @@ export const queryMAIN = async <R extends QueryResultRow = any>(
   }
 };
 
-export const getMainDBConnectionStatus = async (): Promise<string> => {
+const probeMainDB = async (): Promise<TMainDBConnectionStatus> => {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<TMainDBConnectionStatus>((resolve) => {
+    timer = setTimeout(() => resolve('error'), STATUS_PROBE_TIMEOUT_MS);
+    timer.unref?.();
+  });
+  const query = (async (): Promise<TMainDBConnectionStatus> => {
+    const registerTypesFunctions = mainTypeFunctions();
+    const pool = await getPoolPg({
+      connectionId,
+      throwError: true,
+      ...(registerTypesFunctions && { registerTypesFunctions }),
+    });
+    await pool.query('SELECT 1');
+    return 'connected';
+  })().catch((): TMainDBConnectionStatus => 'error');
+  try {
+    return await Promise.race([query, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+let runningProbe: Promise<TMainDBConnectionStatus> | undefined;
+
+/**
+ * Checks that the main database answers a query. The pool closes idle connections, so the
+ * presence of an open connection says nothing about availability: an idle but healthy database
+ * has none. Simultaneous callers share one probe; a probe never takes longer than
+ * STATUS_PROBE_TIMEOUT_MS, never throws and never exits.
+ */
+export const getMainDBConnectionStatus = async (): Promise<TMainDBConnectionStatus> => {
   if (!appConfig.isMainDBUsed) {
     return 'db_not_used';
   }
-  try {
-    const pool = await getPoolPg({ connectionId, throwError: true });
-    const isDbConnected = (pool._clients || []).some((client: IPoolClientPg) => client?._connected);
-    return isDbConnected ? 'connected' : 'disconnected';
-  } catch {
-    return 'error';
-  }
+  runningProbe ??= probeMainDB().finally(() => {
+    runningProbe = undefined;
+  });
+  return runningProbe;
 };
 
 export const checkMainDB = async () => {

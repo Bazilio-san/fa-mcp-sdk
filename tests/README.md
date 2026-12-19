@@ -55,6 +55,7 @@ generation, and asserts they do not interfere.
 | `tests/error-sanitize.test.mjs` | Outward error sanitisation (no stack traces, no internal paths) |
 | `tests/request-id.test.mjs` | `X-Request-Id` middleware and the W3C trace context from headers and from `_meta` |
 | `tests/metrics.test.mjs` | Prometheus endpoint on and off |
+| `tests/db-status.test.mjs` | Database status of `/health` and `/ready` through a switchable proxy: idle pool, refused and silent database, recovery; needs local PostgreSQL, skipped otherwise |
 | `tests/deprecation.test.mjs` | `[DEPRECATED]` decoration and call-time warnings |
 | `tests/completions.test.mjs` | `completion/complete` capability and result cap |
 | `tests/binary-resource.test.mjs` | Binary resource `blob` encoding |

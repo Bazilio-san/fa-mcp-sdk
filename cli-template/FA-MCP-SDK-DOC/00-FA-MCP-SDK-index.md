@@ -93,6 +93,7 @@ import {
   getInsertSqlMAIN, getMergeSqlMAIN, mergeByBatch,
   checkMainDB, getMainDBConnectionStatus,
   IQueryPgArgsCOptional,
+  TMainDBConnectionStatus,
   getCache,
 } from 'fa-mcp-sdk';
 
