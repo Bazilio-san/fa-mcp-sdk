@@ -5,14 +5,14 @@ All notable changes to `fa-mcp-sdk` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.12.157] - 2026-12-19
+## [0.12.158] - 2026-12-19
 
 ### Fixed
 
 - `/ready` no longer answers 503 and `/health` no longer reports `dbConnectionStatus: disconnected` for a healthy
   database once the pool has closed its idle connections. `getMainDBConnectionStatus()` now runs `SELECT 1` with a
   5-second limit and returns `'connected'`, `'error'` or `'db_not_used'`; the `'disconnected'` value is gone. The
-  return type is exported as `TMainDBConnectionStatus`. New projects depend on `fa-mcp-sdk` version `^0.12.157`.
+  return type is exported as `TMainDBConnectionStatus`. New projects depend on `fa-mcp-sdk` version `^0.12.158`.
 
 ## [0.12.156] - 2026-12-17
 
